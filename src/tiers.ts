@@ -1,13 +1,15 @@
 import type { Config, Tier } from './config'
 
-// USD per million tokens: input, output, cache read. From the Claude pricing page on 2026-11-13; display only.
+// USD per million tokens: input, output, cache read. From the Claude pricing page on 2026-12-22; display only.
 // Haiku 5.5 is the up-to-100K-prompt rate; prompts over 100K bill at five times it.
 const PRICES: Record<string, [number, number, number]> = {
   'claude-haiku-5-5': [0.1, 0.5, 0.01],
   'claude-haiku-4-5': [1, 5, 0.1],
+  'claude-sonnet-5-6': [2, 10, 0.1],
   'claude-sonnet-5-5': [2, 10, 0.1],
   'claude-sonnet-5': [2, 10, 0.2],
   'claude-sonnet-4-6': [3, 15, 0.3],
+  'claude-opus-5-6': [4, 20, 0.2],
   'claude-opus-5-5': [4, 20, 0.2],
   'claude-opus-5': [5, 25, 0.5],
   'claude-opus-4-8': [5, 25, 0.5],
@@ -20,8 +22,8 @@ const PRICES: Record<string, [number, number, number]> = {
 
 const ALIASES: Record<string, string> = {
   haiku: 'claude-haiku-5-5',
-  sonnet: 'claude-sonnet-5-5',
-  opus: 'claude-opus-5-5',
+  sonnet: 'claude-sonnet-5-6',
+  opus: 'claude-opus-5-6',
   fable: 'claude-fable-5-2',
 }
 

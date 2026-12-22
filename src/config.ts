@@ -15,19 +15,19 @@ export type Config = {
   classifier: { kind: ClassifierKind; model: string }
 }
 
-// Efforts follow Anthropic's per-model starting points (effort docs, 2026-11-13): Sonnet 5.5 medium for well-specified agentic coding,
-// Opus 5.5 xhigh only where a gain is measured, Fable 5.2 high first and xhigh only once high has fallen short
+// Opus 5.6 carries the hardest work at xhigh, so it has no step-up; work it cannot finish goes to the escalate tier.
+// Fable 5.2 starts at high and takes xhigh only once high has fallen short (effort docs, 2026-12-22)
 export const configDefault: Config = {
   tiers: [
     { name: 'trivial', model: 'claude-haiku-5-5', effort: 'low', criteria: 'one-line answers, typo or rename, reading a file, formatting, simple factual question' },
-    { name: 'moderate', model: 'claude-sonnet-5-5', effort: 'medium', criteria: 'single-file edit, small feature, straightforward bug, tests for existing code' },
-    { name: 'complex', model: 'claude-opus-5-5', effort: 'medium', criteria: 'multi-file change, debugging across modules, refactor, design decision with known constraints' },
-    { name: 'hardest', model: 'claude-opus-5-5', effort: 'high', criteria: 'architecture, ambiguous spec, security-sensitive work, long autonomous multi-step task' },
+    { name: 'moderate', model: 'claude-sonnet-5-6', effort: 'high', criteria: 'single-file edit, small feature, straightforward bug, tests for existing code' },
+    { name: 'complex', model: 'claude-opus-5-6', effort: 'high', criteria: 'multi-file change, debugging across modules, refactor, design decision with known constraints' },
+    { name: 'hardest', model: 'claude-opus-5-6', effort: 'xhigh', criteria: 'architecture, ambiguous spec, security-sensitive work, long autonomous multi-step task' },
     { name: 'escalate', model: 'claude-fable-5-2', effort: 'high', criteria: 'retry of a fix that already failed, still broken after repeated attempts, flagship-quality writing' },
   ],
-  stepUp: { escalate: 'xhigh', hardest: 'xhigh' },
+  stepUp: { escalate: 'xhigh' },
   subagents: { 'general-purpose': 'moderate' },
-  fallbacks: { 'claude-fable-5-2': 'claude-opus-5-5' },
+  fallbacks: { 'claude-fable-5-2': 'claude-opus-5-6' },
   newTask: { isAsking: true, minTokens: 20000 },
   classifier: { kind: 'auto', model: '' },
 }

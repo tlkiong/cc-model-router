@@ -167,13 +167,13 @@ test('routing on: a trivial turn runs on haiku at low effort, then the route is 
   expect(seen.writes['/home/me/.claude/cc-model-router/sessions/sess-1.json']).toMatch(/"isRouting":true/)
 })
 
-test('routing on: the hardest tier reaches opus at high', async ($, on) => {
+test('routing on: the hardest tier reaches opus at xhigh', async ($, on) => {
   const seen = engineStub(on, { classifyAnswer: 'hardest', store: { isOnboarded: true } })
   await $.session.start(sessionStart())
   await $.turn.start({ text: 'redesign the auth architecture', turnId: 't2' })
   await stepRun($, stepInput('t2'))
-  expect(seen.stepModels).toEqual(['claude-opus-5-5'])
-  expect(seen.stepEfforts).toEqual(['high'])
+  expect(seen.stepModels).toEqual(['claude-opus-5-6'])
+  expect(seen.stepEfforts).toEqual(['xhigh'])
 })
 
 test('routing on: the escalate tier reaches fable at high', async ($, on) => {
@@ -197,15 +197,15 @@ test('step-up: escalate picked on the next turn runs fable at xhigh', async ($, 
   expect(seen.writes['/home/me/.claude/cc-model-router/sessions/sess-1.json']).toContain('"effort":"xhigh"')
 })
 
-test('step-up: hardest picked twice runs opus at xhigh', async ($, on) => {
+test('step-up: hardest has no step-up and stays at xhigh', async ($, on) => {
   const seen = engineStub(on, { classifyAnswer: 'hardest', store: { isOnboarded: true } })
   await $.session.start(sessionStart())
   await $.turn.start({ text: 'redesign the auth architecture', turnId: 't2h' })
   await stepRun($, stepInput('t2h'))
   await $.turn.start({ text: 'now the session layer too', turnId: 't2i' })
   await stepRun($, stepInput('t2i'))
-  expect(seen.stepModels).toEqual(['claude-opus-5-5', 'claude-opus-5-5'])
-  expect(seen.stepEfforts).toEqual(['high', 'xhigh'])
+  expect(seen.stepModels).toEqual(['claude-opus-5-6', 'claude-opus-5-6'])
+  expect(seen.stepEfforts).toEqual(['xhigh', 'xhigh'])
 })
 
 test('step-up: a tier with no stepUp entry keeps its effort when picked twice', async ($, on) => {
@@ -215,7 +215,7 @@ test('step-up: a tier with no stepUp entry keeps its effort when picked twice', 
   await stepRun($, stepInput('t2j'))
   await $.turn.start({ text: 'and its test', turnId: 't2k' })
   await stepRun($, stepInput('t2k'))
-  expect(seen.stepEfforts).toEqual(['medium', 'medium'])
+  expect(seen.stepEfforts).toEqual(['high', 'high'])
 })
 
 // The real engine drops the routing switch across a typed /clear, which `off` stands in for: only the remembered flag can turn it back on
@@ -239,8 +239,8 @@ test('/clear: routing turned off during the session is on again afterwards', asy
   await clearRun($)
   await $.turn.start({ text: 'refactor the auth module', turnId: 't3b' })
   await stepRun($, stepInput('t3b'))
-  expect(seen.stepModels).toEqual(['claude-opus-5-5'])
-  expect(seen.stepEfforts).toEqual(['medium'])
+  expect(seen.stepModels).toEqual(['claude-opus-5-6'])
+  expect(seen.stepEfforts).toEqual(['high'])
 })
 
 test('/clear: routing turned off after the clear stays off for the next turn', async ($, on) => {
@@ -270,9 +270,9 @@ test('fallback: a fable step that fails reruns on opus, and later steps skip fab
   await $.turn.start({ text: 'that fix did not work, still broken', turnId: 't2c' })
   await stepRun($, stepInput('t2c'))
   await stepRun($, { ...stepInput('t2c'), index: 1 })
-  expect(seen.stepModels).toEqual(['claude-fable-5-2', 'claude-opus-5-5', 'claude-opus-5-5'])
+  expect(seen.stepModels).toEqual(['claude-fable-5-2', 'claude-opus-5-6', 'claude-opus-5-6'])
   expect(seen.stepEfforts).toEqual(['high', 'high', 'high'])
-  expect(seen.writes['/home/me/.claude/cc-model-router/sessions/sess-1.json']).toContain('claude-opus-5-5')
+  expect(seen.writes['/home/me/.claude/cc-model-router/sessions/sess-1.json']).toContain('claude-opus-5-6')
 })
 
 test('fallback: a fable session model that fails reruns on opus with routing off', async ($, on) => {
@@ -281,15 +281,15 @@ test('fallback: a fable session model that fails reruns on opus with routing off
   await $.command.run(commandInput('cc-model-router', 'off'))
   await $.turn.start({ text: 'anything', turnId: 't2d' })
   await stepRun($, stepInput('t2d'))
-  expect(seen.stepModels).toEqual([SESSION_MODEL, 'claude-opus-5-5'])
+  expect(seen.stepModels).toEqual([SESSION_MODEL, 'claude-opus-5-6'])
 })
 
 test('fallback: a model with no fallback is never retried', async ($, on) => {
-  const seen = engineStub(on, { classifyAnswer: 'hardest', failModels: ['claude-opus-5-5'], store: { isOnboarded: true } })
+  const seen = engineStub(on, { classifyAnswer: 'hardest', failModels: ['claude-opus-5-6'], store: { isOnboarded: true } })
   await $.session.start(sessionStart())
   await $.turn.start({ text: 'redesign the auth architecture', turnId: 't2e' })
   await stepRun($, stepInput('t2e'))
-  expect(seen.stepModels).toEqual(['claude-opus-5-5'])
+  expect(seen.stepModels).toEqual(['claude-opus-5-6'])
 })
 
 test('routing on: an unknown tier name leaves the turn alone', async ($, on) => {
@@ -304,11 +304,11 @@ test('subagent: an undecided spawn gets the tier model and its steps get the eff
   const seen = engineStub(on, { classifyAnswer: 'moderate', store: { isOnboarded: true } })
   await $.session.start(sessionStart())
   const spawned = await $.agent.spawn(spawnInput())
-  expect(seen.spawnModels).toEqual(['claude-sonnet-5-5'])
+  expect(seen.spawnModels).toEqual(['claude-sonnet-5-6'])
   expect(spawned.agentId).toBe('agent-1')
   await stepRun($, stepInput('t9', 'agent-1'))
-  expect(seen.stepModels).toEqual(['claude-sonnet-5-5'])
-  expect(seen.stepEfforts).toEqual(['medium'])
+  expect(seen.stepModels).toEqual(['claude-sonnet-5-6'])
+  expect(seen.stepEfforts).toEqual(['high'])
 })
 
 test('subagent: an explicit model or a fork is never rerouted', async ($, on) => {
@@ -357,7 +357,7 @@ test('a manual model switch elsewhere turns routing off', async ($, on) => {
   await $.session.start(sessionStart())
   await $.classic.PostModelSwitch({
     from_model: 'a',
-    to_model: 'claude-opus-5-5',
+    to_model: 'claude-opus-5-6',
     requested_model: 'opus',
     source: 'picker',
     context_tokens: 0,
@@ -417,8 +417,8 @@ test('jev: with a key the classifier posts to typesafe and maps the choice', asy
   await stepRun($, stepInput('t7'))
   expect(bodies).toHaveLength(1)
   expect(JSON.parse(bodies[0] ?? '{}').questions.tier.criteria.complex).toBe(configDefault.tiers[2]?.criteria)
-  expect(seen.stepModels).toEqual(['claude-opus-5-5'])
-  expect(seen.stepEfforts).toEqual(['medium'])
+  expect(seen.stepModels).toEqual(['claude-opus-5-6'])
+  expect(seen.stepEfforts).toEqual(['high'])
 })
 
 test('jev: a 429 is retried once, a 401 falls back to claude', async ($, on) => {
@@ -433,7 +433,7 @@ test('jev: a 429 is retried once, a 401 falls back to claude', async ($, on) => 
   await stepRun($, stepInput('t8'))
   await $.turn.start({ text: 'b', turnId: 't9' })
   await stepRun($, stepInput('t9'))
-  expect(seen.stepModels).toEqual(['claude-opus-5-5', 'claude-haiku-5-5'])
+  expect(seen.stepModels).toEqual(['claude-opus-5-6', 'claude-haiku-5-5'])
   expect(statuses).toEqual([])
 })
 
@@ -450,7 +450,7 @@ test('subagent: the route outlives one run, so a woken subagent keeps its tier',
   await $.agent.spawn(spawnInput())
   await $.turn.complete({ ...completeInput('t10'), agentId: 'agent-1' })
   await stepRun($, stepInput('t11', 'agent-1'))
-  expect(seen.stepModels).toEqual(['claude-sonnet-5-5'])
+  expect(seen.stepModels).toEqual(['claude-sonnet-5-6'])
 })
 
 test('/cc-model-router with an unknown verb names the valid ones', async ($, on) => {
@@ -522,8 +522,8 @@ test('subagent: general-purpose is capped at moderate, other types keep the clas
   await $.agent.spawn(spawnInput({ subagentType: 'general-purpose' }))
   await stepRun($, stepInput('t20', 'agent-1'))
   await $.agent.spawn(spawnInput({ subagentType: 'Explore' }))
-  expect(seen.spawnModels).toEqual(['claude-sonnet-5-5', 'claude-opus-5-5'])
-  expect(seen.stepEfforts).toEqual(['medium'])
+  expect(seen.spawnModels).toEqual(['claude-sonnet-5-6', 'claude-opus-5-6'])
+  expect(seen.stepEfforts).toEqual(['high'])
 })
 
 test('subagent: a general-purpose pick below the ceiling stays cheap', async ($, on) => {
