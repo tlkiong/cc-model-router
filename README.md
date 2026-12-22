@@ -20,8 +20,8 @@ Answer `y` to add the marketplace, pick the user scope, done. On the next start 
 1  Default
 2  CC Model Router        default  selected
 3  claude-haiku-5-5
-4  claude-sonnet-5-5
-5  claude-opus-5-5
+4  claude-sonnet-5-6
+5  claude-opus-5-6
 6  claude-fable-5-2
 ```
 
@@ -40,14 +40,14 @@ Tiers live in `~/.claude/cc-model-router/config.json`, written with these defaul
 {
   "tiers": [
     { "name": "trivial",  "model": "claude-haiku-5-5",  "effort": "low",    "criteria": "one-line answers, typo or rename, reading a file, formatting, simple factual question" },
-    { "name": "moderate", "model": "claude-sonnet-5-5", "effort": "medium", "criteria": "single-file edit, small feature, straightforward bug, tests for existing code" },
-    { "name": "complex",  "model": "claude-opus-5-5",   "effort": "medium", "criteria": "multi-file change, debugging across modules, refactor, design decision with known constraints" },
-    { "name": "hardest",  "model": "claude-opus-5-5",   "effort": "high",   "criteria": "architecture, ambiguous spec, security-sensitive work, long autonomous multi-step task" },
+    { "name": "moderate", "model": "claude-sonnet-5-6", "effort": "high", "criteria": "single-file edit, small feature, straightforward bug, tests for existing code" },
+    { "name": "complex",  "model": "claude-opus-5-6",   "effort": "high", "criteria": "multi-file change, debugging across modules, refactor, design decision with known constraints" },
+    { "name": "hardest",  "model": "claude-opus-5-6",   "effort": "xhigh",   "criteria": "architecture, ambiguous spec, security-sensitive work, long autonomous multi-step task" },
     { "name": "escalate", "model": "claude-fable-5-2",  "effort": "high",   "criteria": "retry of a fix that already failed, still broken after repeated attempts, flagship-quality writing" }
   ],
-  "stepUp": { "escalate": "xhigh", "hardest": "xhigh" },
+  "stepUp": { "escalate": "xhigh" },
   "subagents": { "general-purpose": "moderate" },
-  "fallbacks": { "claude-fable-5-2": "claude-opus-5-5" },
+  "fallbacks": { "claude-fable-5-2": "claude-opus-5-6" },
   "newTask": { "isAsking": true, "minTokens": 20000 },
   "classifier": { "kind": "auto", "model": "" }
 }
@@ -69,7 +69,7 @@ Tiers live in `~/.claude/cc-model-router/config.json`, written with these defaul
 
 A file with errors keeps the last good config in use and `/cc-model-router config` lists each error.
 
-Price per million tokens, input/output, as shown in the picker: Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20, Fable 5.2 $8/$40.
+Price per million tokens, input/output, as shown in the picker: Haiku 5.5 $0.10/$0.50, Sonnet 5.6 $2/$10, Opus 5.6 $4/$20, Fable 5.2 $8/$40.
 
 ## Classifier
 
@@ -80,7 +80,7 @@ Each prompt is classified once per turn, and once per subagent spawn.
 
 ## Step-up
 
-Anthropic's advice for Claude Fable 5.2 is to start at `high` and use `xhigh` only where `high` falls short. So the `escalate` tier runs Fable 5.2 at `high`, and when the next turn is classified `escalate` again (the fix still failed), it runs at `xhigh`. It stays at `xhigh` while turns keep landing on `escalate`; any other tier ends the streak. `hardest` steps up the same way, from Opus 5.5 `high` to `xhigh`. A `/clear` or a resume starts a new conversation, so the streak starts over. Default efforts follow the per-model starting points on Anthropic's effort page: Haiku 5.5 `low` for simple work, Sonnet 5.5 `medium` for well-specified agentic coding, Opus 5.5 `medium`, with `high` for the hardest tier, since `xhigh` is for work where a gain was measured.
+Anthropic's advice for Claude Fable 5.2 is to start at `high` and use `xhigh` only where `high` falls short. So the `escalate` tier runs Fable 5.2 at `high`, and when the next turn is classified `escalate` again (the fix still failed), it runs at `xhigh`. It stays at `xhigh` while turns keep landing on `escalate`; any other tier ends the streak. A `/clear` or a resume starts a new conversation, so the streak starts over. Default efforts: Haiku 5.5 `low` for simple work, Sonnet 5.6 `high` for `moderate`, Opus 5.6 `high` for `complex` and `xhigh` for `hardest`. `hardest` has no step-up: work it cannot finish is classified `escalate` and goes to Fable.
 
 ## Fallbacks
 
@@ -90,7 +90,7 @@ A step whose model fails before any reply, at its usage limit or because it will
 
 A spawn with no explicit `model` parameter is classified on its prompt and runs on the tier's model and effort. A caller's explicit model wins. Forks always inherit the parent. Workflow agents keep their own model, since the engine ignores a model change on them.
 
-A ceiling in `subagents` caps the pick for that agent type. By default a `general-purpose` agent runs on `moderate` (Sonnet 5.5, high) at most, and on `moderate` when the classifier fails. A cheaper pick stays cheaper, so a one-line brief still runs on Haiku.
+A ceiling in `subagents` caps the pick for that agent type. By default a `general-purpose` agent runs on `moderate` (Sonnet 5.6, high) at most, and on `moderate` when the classifier fails. A cheaper pick stays cheaper, so a one-line brief still runs on Haiku.
 
 ## New task, fresh context
 

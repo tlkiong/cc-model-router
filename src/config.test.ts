@@ -36,7 +36,7 @@ test('config: empty tiers and bad JSON are refused', async () => {
 })
 
 test('config: an extra tier is accepted in file order', async () => {
-  const tiers = [...configDefault.tiers, { name: 'review', model: 'claude-opus-5-5', effort: 'max' as const, criteria: 'code review' }]
+  const tiers = [...configDefault.tiers, { name: 'review', model: 'claude-opus-5-6', effort: 'max' as const, criteria: 'code review' }]
   const { config } = configParse(JSON.stringify({ tiers }))
   expect(config?.tiers.map((tier) => tier.name)).toEqual(['trivial', 'moderate', 'complex', 'hardest', 'escalate', 'review'])
 })
@@ -46,8 +46,8 @@ test('config: a file without subagents or newTask gets the defaults', async () =
   expect(errors).toEqual([])
   expect(config?.subagents).toEqual({ 'general-purpose': 'moderate' })
   expect(config?.newTask).toEqual({ isAsking: true, minTokens: 20000 })
-  expect(config?.fallbacks).toEqual({ 'claude-fable-5-2': 'claude-opus-5-5' })
-  expect(config?.stepUp).toEqual({ escalate: 'xhigh', hardest: 'xhigh' })
+  expect(config?.fallbacks).toEqual({ 'claude-fable-5-2': 'claude-opus-5-6' })
+  expect(config?.stepUp).toEqual({ escalate: 'xhigh' })
 })
 
 test('config: stepUp must map a tier name to an effort, and {} turns it off', async () => {
@@ -82,12 +82,7 @@ test('config: merge adds only the keys the file lacks and keeps user order', asy
   const { text: merged, added, errors } = configMerge(text)
   expect(added).toEqual(['stepUp', 'subagents', 'fallbacks', 'newTask'])
   expect(Object.keys(JSON.parse(merged))).toEqual(['classifier', 'tiers', 'stepUp', 'subagents', 'fallbacks', 'newTask'])
-  expect(errors).toEqual([
-    'tiers must be a non-empty array',
-    'stepUp["escalate"] must name one of the tiers',
-    'stepUp["hardest"] must name one of the tiers',
-    'subagents["general-purpose"] must name one of the tiers',
-  ])
+  expect(errors).toEqual(['tiers must be a non-empty array', 'stepUp["escalate"] must name one of the tiers', 'subagents["general-purpose"] must name one of the tiers'])
 })
 
 test('config: merge keeps an emptied subagents object and reports a file it cannot read', async () => {
